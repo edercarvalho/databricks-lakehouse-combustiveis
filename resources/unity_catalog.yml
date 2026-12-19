@@ -1,0 +1,30 @@
+# Estrutura no Unity Catalog: um catálogo por ambiente, um schema por camada
+# e um Volume para os arquivos brutos que o Auto Loader lê.
+
+resources:
+  catalogs:
+    anp:
+      name: ${var.catalog}
+      comment: Lakehouse de preços de combustíveis da ANP (dados abertos).
+
+  schemas:
+    bronze:
+      catalog_name: ${resources.catalogs.anp.name}
+      name: bronze
+      comment: Dados como chegaram da origem, em texto, com colunas de linhagem.
+    silver:
+      catalog_name: ${resources.catalogs.anp.name}
+      name: silver
+      comment: Dados tipados, limpos e deduplicados conforme o contrato da fonte.
+    gold:
+      catalog_name: ${resources.catalogs.anp.name}
+      name: gold
+      comment: Modelo dimensional e métricas para consumo analítico.
+
+  volumes:
+    landing:
+      catalog_name: ${resources.catalogs.anp.name}
+      schema_name: ${resources.schemas.bronze.name}
+      name: landing
+      volume_type: MANAGED
+      comment: CSVs da ANP convertidos para UTF-8 e compactados, um arquivo por versão publicada.
