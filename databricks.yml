@@ -10,6 +10,11 @@ bundle:
 include:
   - resources/*.yml
 
+experimental:
+  # O modo development prefixa schemas com dev_<usuário>_. Aqui o isolamento já vem do
+  # catálogo por ambiente (anp_dev x anp), então os schemas mantêm o nome da camada.
+  skip_name_prefix_for_schema: true
+
 variables:
   catalog:
     description: Catálogo do Unity Catalog onde ficam bronze, silver e gold.
