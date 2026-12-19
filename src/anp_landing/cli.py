@@ -58,6 +58,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if not args.volume:
         raise SystemExit("--volume é obrigatório fora do --dry-run")
+    if not args.volume.startswith("/Volumes/"):
+        # No Git Bash, /Volumes/... vira C:/Program Files/Git/Volumes/... (use MSYS_NO_PATHCONV=1).
+        raise SystemExit(f"--volume precisa começar com /Volumes/, recebido: {args.volume}")
 
     from databricks.sdk import WorkspaceClient
 
