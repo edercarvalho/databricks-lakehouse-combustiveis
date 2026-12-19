@@ -1,29 +1,28 @@
-# Estrutura no Unity Catalog: um catálogo por ambiente, um schema por camada
-# e um Volume para os arquivos brutos que o Auto Loader lê.
+# Estrutura no Unity Catalog: um schema por camada e um Volume para os arquivos
+# brutos que o Auto Loader lê.
+#
+# O catálogo (um por ambiente) não está aqui: no Free Edition a API de catálogos exige
+# um storage root, e o armazenamento padrão só é aceito via SQL. Ele é criado uma vez com
+# scripts/bootstrap_catalog.py. Ver docs/free-edition.md.
 
 resources:
-  catalogs:
-    anp:
-      name: ${var.catalog}
-      comment: Lakehouse de preços de combustíveis da ANP (dados abertos).
-
   schemas:
     bronze:
-      catalog_name: ${resources.catalogs.anp.name}
+      catalog_name: ${var.catalog}
       name: bronze
       comment: Dados como chegaram da origem, em texto, com colunas de linhagem.
     silver:
-      catalog_name: ${resources.catalogs.anp.name}
+      catalog_name: ${var.catalog}
       name: silver
       comment: Dados tipados, limpos e deduplicados conforme o contrato da fonte.
     gold:
-      catalog_name: ${resources.catalogs.anp.name}
+      catalog_name: ${var.catalog}
       name: gold
       comment: Modelo dimensional e métricas para consumo analítico.
 
   volumes:
     landing:
-      catalog_name: ${resources.catalogs.anp.name}
+      catalog_name: ${var.catalog}
       schema_name: ${resources.schemas.bronze.name}
       name: landing
       volume_type: MANAGED

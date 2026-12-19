@@ -6,7 +6,7 @@ resources:
   pipelines:
     lakehouse_anp:
       name: lakehouse-anp
-      catalog: ${resources.catalogs.anp.name}
+      catalog: ${var.catalog}
       schema: ${resources.schemas.bronze.name}
       serverless: true
       channel: CURRENT
@@ -20,6 +20,6 @@ resources:
           - pyyaml>=6
       configuration:
         lakehouse.config_dir: ${workspace.file_path}/conf/sources
-        lakehouse.landing_root: /Volumes/${resources.catalogs.anp.name}/${resources.schemas.bronze.name}/${resources.volumes.landing.name}
+        lakehouse.landing_root: /Volumes/${var.catalog}/${resources.schemas.bronze.name}/${resources.volumes.landing.name}
         lakehouse.silver_schema: ${resources.schemas.silver.name}
         lakehouse.gold_schema: ${resources.schemas.gold.name}
