@@ -1,0 +1,25 @@
+# Pipeline declarativo (Lakeflow Declarative Pipelines, antigo Delta Live Tables).
+# O Free Edition permite um pipeline ativo por tipo, então bronze, silver e gold
+# ficam num pipeline só.
+
+resources:
+  pipelines:
+    lakehouse_anp:
+      name: lakehouse-anp
+      catalog: ${resources.catalogs.anp.name}
+      schema: ${resources.schemas.bronze.name}
+      serverless: true
+      channel: CURRENT
+      # Entra no sys.path durante a execução: o pipeline importa o pacote lakehouse_anp.
+      root_path: ../src
+      libraries:
+        - glob:
+            include: ../src/pipelines/**
+      environment:
+        dependencies:
+          - pyyaml>=6
+      configuration:
+        lakehouse.config_dir: ${workspace.file_path}/conf/sources
+        lakehouse.landing_root: /Volumes/${resources.catalogs.anp.name}/${resources.schemas.bronze.name}/${resources.volumes.landing.name}
+        lakehouse.silver_schema: ${resources.schemas.silver.name}
+        lakehouse.gold_schema: ${resources.schemas.gold.name}

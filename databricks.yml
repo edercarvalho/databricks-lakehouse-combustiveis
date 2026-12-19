@@ -1,0 +1,30 @@
+# Databricks Asset Bundle: tudo o que existe no workspace (catálogo, schemas, Volume,
+# pipeline e jobs) é declarado aqui e implantado com `databricks bundle deploy`.
+#
+# O endereço do workspace não fica versionado: vem do perfil da CLI
+# (`databricks auth login`) ou das variáveis DATABRICKS_HOST e DATABRICKS_TOKEN no CI.
+
+bundle:
+  name: lakehouse-anp
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Catálogo do Unity Catalog onde ficam bronze, silver e gold.
+
+targets:
+  dev:
+    # Modo desenvolvimento: recursos marcados como dev e pipeline em modo de desenvolvimento.
+    mode: development
+    default: true
+    variables:
+      catalog: anp_dev
+
+  prod:
+    mode: production
+    variables:
+      catalog: anp
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
