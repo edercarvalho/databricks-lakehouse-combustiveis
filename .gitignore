@@ -1,0 +1,20 @@
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# spark local
+spark-warehouse/
+metastore_db/
+derby.log
+
+# dados baixados da ANP (cache local da ingestão; nunca versionados)
+data/
+
+# databricks
+.databricks/
+.databrickscfg
+
+.env
