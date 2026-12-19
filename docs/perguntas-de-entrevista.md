@@ -61,3 +61,14 @@ liquid clustering em vez de partição e Z-ORDER.
 As transformações ficam em funções puras sobre DataFrame (`lakehouse_anp`), separadas do
 código do pipeline. O pytest roda com Spark local no GitHub Actions. O pipeline em si só
 amarra as funções aos decorators.
+
+**Por que o catálogo não está no bundle, se os schemas estão?**
+No Free Edition a API de catálogos exige um storage root, e a conta só tem o armazenamento
+padrão, que é aceito apenas por SQL (`CREATE CATALOG`). O catálogo é criado uma vez por
+script. Num workspace pago, com storage root ou external location, ele voltaria para o
+bundle como `resources.catalogs`.
+
+**Por que a bronze tem mais linhas do que os CSVs têm registros?**
+Os arquivos da ANP têm linhas só com separadores (`;;;;`). A bronze é um espelho da origem e
+as guarda; a silver as descarta. Saber explicar a diferença exata (2.713 linhas) é o que
+transforma uma contagem em um teste de reconciliação.

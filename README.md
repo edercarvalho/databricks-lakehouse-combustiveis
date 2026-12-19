@@ -10,8 +10,8 @@ Delta Lake e Databricks Asset Bundles, com CI no GitHub Actions.
 [dbt-lakehouse-combustiveis](https://github.com/edercarvalho/dbt-lakehouse-combustiveis),
 resolvido numa plataforma gerenciada ([ADR 0001](docs/decisions/0001-mesmos-dados-outra-plataforma.md)).
 
-> **Status:** em construção, fase 1 de 6. A validação no workspace Databricks está pendente:
-> o código local e os testes estão prontos, e o deploy no Free Edition é o próximo passo.
+> **Status:** em construção, fase 1 de 6. A bronze já roda no Databricks Free Edition:
+> 138 arquivos da ANP (2023–2026), 3,98 milhões de linhas, nenhuma em `_rescued_data`.
 
 ## Arquitetura
 
@@ -35,8 +35,9 @@ flowchart LR
   ([ADR 0004](docs/decisions/0004-bronze-em-texto-com-auto-loader.md)).
 - **Contrato YAML:** colunas, tipos, chaves, colunas sensíveis e regras de qualidade ficam em
   `conf/sources/`, fora do código ([ADR 0003](docs/decisions/0003-pipeline-guiado-por-contrato-yaml.md)).
-- **Infraestrutura como código:** catálogo, schemas, Volume e pipeline são declarados no
-  bundle (`databricks.yml` e `resources/`), com ambientes `dev` (`anp_dev`) e `prod` (`anp`).
+- **Infraestrutura como código:** schemas, Volume e pipeline são declarados no bundle
+  (`databricks.yml` e `resources/`), com ambientes `dev` (`anp_dev`) e `prod` (`anp`). O catálogo
+  é criado uma vez por script, porque o Free Edition não aceita criá-lo pela API.
 
 ## Estrutura
 
@@ -65,7 +66,8 @@ Com um workspace (Free Edition é gratuito):
 
 ```bash
 databricks auth login --host https://<seu-workspace>.cloud.databricks.com
-databricks bundle deploy -t dev                # cria catálogo anp_dev, schemas, Volume e pipeline
+uv run python scripts/bootstrap_catalog.py anp_dev   # uma vez: cria o catálogo (ver docs/free-edition.md)
+databricks bundle deploy -t dev                # cria schemas, Volume e pipeline
 uv run anp-landing --since 2023-01 --volume /Volumes/anp_dev/bronze/landing
 databricks bundle run -t dev lakehouse_anp     # executa o pipeline
 ```
