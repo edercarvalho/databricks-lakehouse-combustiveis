@@ -1,0 +1,79 @@
+# Contrato da fonte "preços de revenda" da ANP.
+#
+# Este arquivo é a única fonte de verdade sobre a fonte: o código do pipeline não tem
+# nomes de coluna, tipos nem regras escritos à mão. Para incluir uma fonte nova, crie
+# outro YAML nesta pasta; a bronze dela passa a existir sem mudar código.
+#
+# Nomes em "source" são os do CSV da ANP já em snake_case (a bronze normaliza os
+# cabeçalhos: "Valor de Venda" -> valor_de_venda).
+
+name: precos_revenda
+description: >
+  Preços de venda e compra de combustíveis coletados pela ANP em postos revendedores,
+  publicados mensalmente na série histórica de preços (gasolina/etanol, diesel/GNV e GLP).
+
+landing:
+  # Caminho dentro do Volume de landing: <volume>/precos_revenda/<dataset>/<periodo>__<hash>.csv.gz
+  path: precos_revenda
+  format: csv
+  options:
+    sep: ";"
+    header: "true"
+    encoding: UTF-8   # a ingestão garante UTF-8 antes do envio (a ANP não documenta a codificação)
+    pathGlobFilter: "*.csv.gz"
+
+bronze:
+  table: precos_revenda
+
+silver:
+  table: precos_revenda
+  keys: [cnpj_revenda, produto, data_coleta]
+  sequence_by: _ingested_at
+
+columns:
+  - {name: regiao_sigla,   source: regiao_sigla,      type: string,        parse: trim_upper}
+  - {name: uf,             source: estado_sigla,      type: string,        parse: trim_upper}
+  - {name: municipio,      source: municipio,         type: string,        parse: trim_upper}
+  - {name: revenda,        source: revenda,           type: string,        parse: trim_upper}
+  - {name: cnpj_revenda,   source: cnpj_da_revenda,   type: string,        parse: digits}
+  - {name: logradouro,     source: nome_da_rua,       type: string,        parse: trim_upper}
+  - {name: numero,         source: numero_rua,        type: string,        parse: trim_upper}
+  - {name: bairro,         source: bairro,            type: string,        parse: trim_upper}
+  - {name: cep,            source: cep,               type: string,        parse: digits}
+  - {name: produto,        source: produto,           type: string,        parse: trim_upper}
+  - {name: data_coleta,    source: data_da_coleta,    type: date,          parse: br_date}
+  - {name: valor_venda,    source: valor_de_venda,    type: "decimal(10,3)", parse: br_decimal}
+  - {name: valor_compra,   source: valor_de_compra,   type: "decimal(10,3)", parse: br_decimal}
+  - {name: unidade_medida, source: unidade_de_medida, type: string,        parse: trim_upper}
+  - {name: bandeira,       source: bandeira,          type: string,        parse: trim_upper}
+
+# Colunas que existem na origem mas não seguem para a silver.
+sensitive_columns:
+  - source: complemento
+    reason: >
+      Texto livre digitado na coleta, sem valor analítico e sem formato controlado.
+      Não há dado pessoal conhecido nesta fonte (o CNPJ de posto é público); a regra
+      existe para demonstrar o mecanismo de exclusão por contrato.
+
+# Regras de qualidade aplicadas na silver como expectations do pipeline.
+#   warn: registra a violação e mantém a linha
+#   drop: descarta a linha e registra a contagem
+#   fail: interrompe a atualização do pipeline
+quality:
+  - name: data_coleta_valida
+    rule: data_coleta IS NOT NULL
+    action: fail
+    description: Data fora do formato dd/MM/yyyy indica mudança de layout na origem; parar é melhor que seguir.
+  - name: cnpj_com_14_digitos
+    rule: length(cnpj_revenda) = 14
+    action: drop
+  - name: uf_com_2_letras
+    rule: length(uf) = 2
+    action: drop
+  - name: preco_venda_positivo
+    rule: valor_venda > 0
+    action: drop
+  - name: preco_venda_plausivel
+    rule: valor_venda BETWEEN 0.5 AND 300
+    action: warn
+    description: Faixa larga o bastante para GNV (R$/m³) e GLP (R$/13 kg); fora dela vale investigar.
